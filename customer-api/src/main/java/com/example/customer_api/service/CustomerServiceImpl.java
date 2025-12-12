@@ -2,11 +2,16 @@ package com.example.customer_api.service;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.customer_api.dto.CustomerRequestDTO;
 import com.example.customer_api.dto.CustomerResponseDTO;
+import com.example.customer_api.dto.CustomerUpdateDTO;
 import com.example.customer_api.entity.Customer;
 import com.example.customer_api.entity.enums.CustomerStatus;
 import com.example.customer_api.exception.DuplicateResourceException;
@@ -109,6 +114,73 @@ public class CustomerServiceImpl implements CustomerService {
                 .map(this::convertToResponseDTO)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public List<CustomerResponseDTO> advancedSearch(String name, String email, String status) {
+        // Gọi phương thức advancedSearch từ Repository
+        // Repository sẽ chịu trách nhiệm xây dựng truy vấn động dựa trên các tham số có/không null
+        return customerRepository.advancedSearch(name, email, status)
+                .stream()
+                .map(this::convertToResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public Page<CustomerResponseDTO> getAllCustomers(int page, int size) {
+     
+        Pageable pageable = PageRequest.of(page, size);
+
+        
+        Page<Customer> customerPage = customerRepository.findAll(pageable);
+
+        
+        return customerPage.map(this::convertToResponseDTO);
+    }
+
+        @Override
+        public List<CustomerResponseDTO> getAllCustomers(Sort sort) {
+            // Gọi Repository để lấy TẤT CẢ khách hàng, được sắp xếp theo đối tượng Sort
+            return customerRepository.findAll(sort)
+                    .stream()
+                    .map(this::convertToResponseDTO)
+                    .collect(Collectors.toList());
+        }
+
+    @Override
+    public Page<CustomerResponseDTO> getAllCustomers(int page, int size, Sort sort) {
+        
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        
+        Page<Customer> customerPage = customerRepository.findAll(pageable);
+
+      
+        return customerPage.map(this::convertToResponseDTO);
+    }
+
+
+    @Override
+    public CustomerResponseDTO partialUpdateCustomer(Long id, CustomerUpdateDTO updateDTO) {
+        Customer customer = customerRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Customer not found"));
+        
+        // Only update non-null fields
+        if (updateDTO.getFullName() != null) {
+            customer.setFullName(updateDTO.getFullName());
+        }
+        if (updateDTO.getEmail() != null) {
+            customer.setEmail(updateDTO.getEmail());
+        }
+        if(updateDTO.getAddress()!= null){
+            customer.setAddress(updateDTO.getAddress());
+        }
+        if(updateDTO.getPhone()!= null){
+            customer.setPhone(updateDTO.getPhone());
+        }
+        
+        return convertToResponseDTO(customerRepository.save(customer));
+    }
+
     
     // Helper Methods for DTO Conversion
     

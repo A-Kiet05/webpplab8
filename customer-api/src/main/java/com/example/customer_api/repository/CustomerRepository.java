@@ -30,4 +30,18 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
            "LOWER(c.email) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
            "LOWER(c.customerCode) LIKE LOWER(CONCAT('%', :keyword, '%'))")
     List<Customer> searchCustomers(@Param("keyword") String keyword);
+
+    @Query("SELECT c FROM Customer c WHERE " +
+           // Điều kiện Tên: Tìm kiếm LIKE, HOẶC nếu 'name' là NULL/trống thì bỏ qua điều kiện này (1=1)
+           "( (:name IS NULL OR :name = '') OR LOWER(c.fullName) LIKE LOWER(CONCAT('%', :name, '%')) ) AND " +
+           
+           // Điều kiện Email: Tìm kiếm LIKE, HOẶC nếu 'email' là NULL/trống thì bỏ qua điều kiện này (1=1)
+           "( (:email IS NULL OR :email = '') OR LOWER(c.email) LIKE LOWER(CONCAT('%', :email, '%')) ) AND " +
+           
+           // Điều kiện Status: So sánh chính xác, HOẶC nếu 'status' là NULL/trống thì bỏ qua điều kiện này (1=1)
+           "( (:status IS NULL OR :status = '') OR LOWER(c.status) = LOWER(:status) )")
+    List<Customer> advancedSearch(
+        @Param("name") String name,
+        @Param("email") String email,
+        @Param("status") String status);
 }
