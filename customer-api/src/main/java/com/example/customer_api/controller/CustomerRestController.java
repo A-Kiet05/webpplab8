@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.customer_api.dto.CustomerRequestDTO;
@@ -46,6 +47,7 @@ public class CustomerRestController {
     
     // POST create new customer
     @PostMapping("/create")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerResponseDTO> createCustomer(@Valid @RequestBody CustomerRequestDTO requestDTO) {
         CustomerResponseDTO createdCustomer = customerService.createCustomer(requestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdCustomer);
@@ -53,6 +55,7 @@ public class CustomerRestController {
     
     // PUT update customer
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerResponseDTO> updateCustomer(
             @PathVariable Long id,
             @Valid @RequestBody CustomerRequestDTO requestDTO) {
@@ -62,6 +65,7 @@ public class CustomerRestController {
     
     // DELETE customer
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> deleteCustomer(@PathVariable Long id) {
         customerService.deleteCustomer(id);
         Map<String, String> response = new HashMap<>();
