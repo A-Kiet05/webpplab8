@@ -5,6 +5,7 @@ package com.example.customer_api.dto;
 public class LoginResponseDTO {
     
     private String token;
+    private String refreshToken; 
     private String type = "Bearer";
     private String username;
     private String email;
@@ -13,8 +14,9 @@ public class LoginResponseDTO {
     public LoginResponseDTO() {
     }
     
-    public LoginResponseDTO(String token, String username, String email, String role) {
+    public LoginResponseDTO(String token, String refreshToken , String username, String email, String role) {
         this.token = token;
+        this.refreshToken = refreshToken;
         this.username = username;
         this.email = email;
         this.role = role;
@@ -59,6 +61,15 @@ public class LoginResponseDTO {
     
     public void setRole(String role) {
         this.role = role;
+    }
+
+    // Getter và Setter cho refreshToken
+    public String getRefreshToken() {
+        return refreshToken;
+    }
+
+    public void setRefreshToken(String refreshToken) {
+        this.refreshToken = refreshToken;
     }
 }
 

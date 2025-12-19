@@ -1,6 +1,8 @@
 package com.example.customer_api.service;
 
 
+import java.time.LocalDateTime;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -12,12 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.customer_api.dto.LoginRequestDTO;
 import com.example.customer_api.dto.LoginResponseDTO;
+import com.example.customer_api.dto.RefreshTokenDTO;
 import com.example.customer_api.dto.RegisterRequestDTO;
 import com.example.customer_api.dto.UserResponseDTO;
+import com.example.customer_api.entity.RefreshToken;
 import com.example.customer_api.entity.User;
 import com.example.customer_api.entity.enums.Role;
 import com.example.customer_api.exception.DuplicateResourceException;
 import com.example.customer_api.exception.ResourceNotFoundException;
+import com.example.customer_api.repository.RefreshTokenRepository;
 import com.example.customer_api.repository.UserRepository;
 import com.example.customer_api.security.JwtTokenProvider;
 
@@ -27,7 +32,9 @@ public class UserServiceImpl implements UserService {
     
     @Autowired
     private UserRepository userRepository;
-    
+   
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
     
@@ -49,15 +56,29 @@ public class UserServiceImpl implements UserService {
         
         SecurityContextHolder.getContext().setAuthentication(authentication);
         
+        //get user details
+
+        User user = userRepository.findByUsername(loginRequest.getUsername())
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
         // Generate JWT token
         String token = tokenProvider.generateToken(authentication);
+
+        // 4. GENERATE & SAVE REFRESH TOKEN (Phần mới cho Task 9.2)
+        RefreshToken refreshToken = RefreshToken.builder()
+            .user(user)
+            .token(java.util.UUID.randomUUID().toString()) // Tạo chuỗi ngẫu nhiên
+            .expiryDate(java.time.LocalDateTime.now().plusDays(7)) // Hết hạn sau 7 ngày
+            .build();
+    
+    
+        refreshTokenRepository.save(refreshToken);
         
-        // Get user details
-        User user = userRepository.findByUsername(loginRequest.getUsername())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        
         
         return new LoginResponseDTO(
             token,
+            refreshToken.getToken(),
             user.getUsername(),
             user.getEmail(),
             user.getRole().name()
@@ -98,7 +119,7 @@ public class UserServiceImpl implements UserService {
         return convertToDTO(user);
     }
     
-    private UserResponseDTO convertToDTO(User user) {
+    public UserResponseDTO convertToDTO(User user) {
         return new UserResponseDTO(
             user.getId(),
             user.getUsername(),
@@ -109,4 +130,35 @@ public class UserServiceImpl implements UserService {
             user.getCreatedAt()
         );
     }
+
+    public LoginResponseDTO refreshAccessToken(RefreshTokenDTO dto) {
+           
+            RefreshToken refreshToken = refreshTokenRepository.findByToken(dto.getRefreshToken())
+                    .orElseThrow(() -> new RuntimeException("Refresh token is not in database!"));
+
+           
+            if (refreshToken.getExpiryDate().isBefore(LocalDateTime.now())) {
+                refreshTokenRepository.delete(refreshToken); 
+                throw new RuntimeException("Refresh token was expired. Please make a new signin request");
+            }
+
+           
+            User user = refreshToken.getUser();
+
+           
+            
+                String username = refreshToken.getUser().getUsername(); 
+
+               
+                String newAccessToken = tokenProvider.generateTokenFromUsername(username);
+
+          
+            return new LoginResponseDTO(
+                    newAccessToken, 
+                    refreshToken.getToken(), 
+                    user.getUsername(), 
+                    user.getEmail(), 
+                    user.getRole().name()
+            );
+        }
 }
